@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Count with Me! 🔢</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              fredoka: ["Fredoka", "sans-serif"],
+            },
+            colors: {
+              "candy-pink": "#FF6B9D",
+              "candy-purple": "#C44BE9",
+              "candy-blue": "#4ECDC4",
+              "candy-yellow": "#FFE66D",
+              "candy-orange": "#FF8C42",
+              "candy-green": "#95E879",
+            },
+            animation: {
+              "bounce-slow": "bounce 2s infinite",
+              wiggle: "wiggle 0.5s ease-in-out",
+              pop: "pop 0.3s ease-out",
+              shake: "shake 0.5s ease-in-out",
+              confetti: "confetti 1s ease-out forwards",
+              float: "float 3s ease-in-out infinite",
+            },
+            keyframes: {
+              wiggle: {
+                "0%, 100%": { transform: "rotate(-3deg)" },
+                "50%": { transform: "rotate(3deg)" },
+              },
+              pop: {
+                "0%": { transform: "scale(0.8)", opacity: "0" },
+                "50%": { transform: "scale(1.1)" },
+                "100%": { transform: "scale(1)", opacity: "1" },
+              },
+              shake: {
+                "0%, 100%": { transform: "translateX(0)" },
+                "25%": { transform: "translateX(-10px)" },
+                "75%": { transform: "translateX(10px)" },
+              },
+              confetti: {
+                "0%": { transform: "translateY(0) rotate(0deg)", opacity: "1" },
+                "100%": {
+                  transform: "translateY(-100vh) rotate(720deg)",
+                  opacity: "0",
+                },
+              },
+              float: {
+                "0%, 100%": { transform: "translateY(0)" },
+                "50%": { transform: "translateY(-10px)" },
+              },
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      body {
+        font-family: "Fredoka", sans-serif;
+      }
+
+      .gradient-bg {
+        background: linear-gradient(
+          135deg,
+          #667eea 0%,
+          #764ba2 50%,
+          #f093fb 100%
+        );
+      }
+
+      .card-shadow {
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15),
+          0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+
+      .number-bubble {
+        background: linear-gradient(145deg, #ffffff 0%, #f0f0f0 100%);
+        box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1),
+          inset 0 2px 0 rgba(255, 255, 255, 0.8);
+      }
+
+      .btn-3d {
+        transform: translateY(0);
+        transition: all 0.15s ease;
+      }
+
+      .btn-3d:active {
+        transform: translateY(4px);
+      }
+
+      .progress-dot {
+        transition: all 0.3s ease;
+      }
+
+      .progress-dot.completed {
+        background: linear-gradient(145deg, #95e879 0%, #6bc84f 100%);
+        transform: scale(1.2);
+      }
+
+      .progress-dot.current {
+        animation: pulse 1.5s infinite;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(78, 205, 196, 0.7);
+        }
+        50% {
+          box-shadow: 0 0 0 10px rgba(78, 205, 196, 0);
+        }
+      }
+
+      .confetti-piece {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 1000;
+      }
+
+      .input-glow:focus {
+        box-shadow: 0 0 0 4px rgba(78, 205, 196, 0.3),
+          0 8px 25px rgba(0, 0, 0, 0.1);
+      }
+
+      .star {
+        position: absolute;
+        font-size: 24px;
+        animation: float 3s ease-in-out infinite;
+      }
+    </style>
+  </head>
+  <body class="min-h-screen gradient-bg overflow-x-hidden">
+    <!-- Decorative Stars -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+      <span class="star" style="top: 10%; left: 5%; animation-delay: 0s"
+        >⭐</span
+      >
+      <span class="star" style="top: 20%; right: 10%; animation-delay: 0.5s"
+        >✨</span
+      >
+      <span class="star" style="top: 60%; left: 8%; animation-delay: 1s"
+        >🌟</span
+      >
+      <span class="star" style="top: 80%; right: 5%; animation-delay: 1.5s"
+        >⭐</span
+      >
+      <span class="star" style="top: 40%; right: 3%; animation-delay: 2s"
+        >✨</span
+      >
+    </div>
+
+    <div class="container mx-auto px-4 py-6 max-w-lg relative z-10">
+      <!-- Selection Screen -->
+      <div
+        id="selection-screen"
+        class="flex flex-col items-center justify-center min-h-[90vh]"
+      >
+        <div class="text-center mb-8 animate-pop">
+          <h1
+            class="text-4xl md:text-5xl font-bold text-white mb-3 drop-shadow-lg"
+          >
+            Count with Me! 🔢
+          </h1>
+          <p class="text-white/90 text-lg">Choose your counting adventure!</p>
+        </div>
+
+        <div class="w-full space-y-4">
+          <button
+            onclick="startGame(3)"
+            class="w-full btn-3d bg-candy-pink hover:bg-pink-400 text-white font-bold text-2xl py-6 px-8 rounded-3xl card-shadow transition-all flex items-center justify-center gap-3"
+          >
+            <span class="text-4xl">3️⃣</span>
+            <span>Count by 3s</span>
+          </button>
+
+          <button
+            onclick="startGame(4)"
+            class="w-full btn-3d bg-candy-blue hover:bg-teal-400 text-white font-bold text-2xl py-6 px-8 rounded-3xl card-shadow transition-all flex items-center justify-center gap-3"
+          >
+            <span class="text-4xl">4️⃣</span>
+            <span>Count by 4s</span>
+          </button>
+
+          <button
+            onclick="startGame(5)"
+            class="w-full btn-3d bg-candy-purple hover:bg-purple-400 text-white font-bold text-2xl py-6 px-8 rounded-3xl card-shadow transition-all flex items-center justify-center gap-3"
+          >
+            <span class="text-4xl">5️⃣</span>
+            <span>Count by 5s</span>
+          </button>
+        </div>
+
+        <div class="mt-8 text-white/80 text-center">
+          <p class="text-sm">🎯 Answer 10 numbers in a row!</p>
+          <p class="text-sm">⬆️ Forward or ⬇️ Backward</p>
+        </div>
+      </div>
+
+      <!-- Game Screen -->
+      <div id="game-screen" class="hidden min-h-[90vh] flex flex-col">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-6">
+          <button
+            onclick="goHome()"
+            class="bg-white/20 hover:bg-white/30 text-white p-3 rounded-full transition-all"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
+              />
+            </svg>
+          </button>
+
+          <div
+            class="bg-white/20 backdrop-blur-sm rounded-full px-4 py-2 flex items-center gap-2"
+          >
+            <span id="direction-icon" class="text-2xl">⬆️</span>
+            <span id="multiple-display" class="text-white font-bold text-lg"
+              >×3</span
+            >
+          </div>
+
+          <div
+            class="bg-candy-yellow text-gray-800 font-bold px-4 py-2 rounded-full flex items-center gap-2"
+          >
+            <span>⭐</span>
+            <span id="score-display">0</span>
+          </div>
+        </div>
+
+        <!-- Progress Dots -->
+        <div class="flex justify-center gap-2 mb-6">
+          <div id="progress-dots" class="flex gap-2">
+            <!-- Dots will be generated here -->
+          </div>
+        </div>
+
+        <!-- Sequence Display -->
+        <div
+          class="bg-white/95 backdrop-blur-sm rounded-3xl card-shadow p-6 mb-6"
+        >
+          <p id="direction-text" class="text-center text-gray-500 text-sm mb-4">
+            Count forward by 3s!
+          </p>
+
+          <div class="flex justify-center items-center gap-3 flex-wrap mb-4">
+            <div
+              id="seed1"
+              class="number-bubble w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-2xl md:text-3xl font-bold text-gray-700"
+            >
+              9
+            </div>
+            <span class="text-2xl text-gray-400">→</span>
+            <div
+              id="seed2"
+              class="number-bubble w-16 h-16 md:w-20 md:h-20 rounded-2xl flex items-center justify-center text-2xl md:text-3xl font-bold text-gray-700"
+            >
+              12
+            </div>
+            <span class="text-2xl text-gray-400">→</span>
+            <div class="text-3xl font-bold text-candy-blue">?</div>
+          </div>
+
+          <!-- Answered Numbers Trail -->
+          <div
+            id="answered-trail"
+            class="flex flex-wrap justify-center gap-2 min-h-[40px]"
+          >
+            <!-- Answered numbers will appear here -->
+          </div>
+        </div>
+
+        <!-- Input Area -->
+        <div
+          class="bg-white/95 backdrop-blur-sm rounded-3xl card-shadow p-6 flex-1 flex flex-col"
+        >
+          <div class="text-center mb-4">
+            <p class="text-gray-600 mb-2">What comes next?</p>
+            <p id="attempts-display" class="text-sm text-gray-400">
+              Attempts left: 3
+            </p>
+          </div>
+
+          <input
+            type="number"
+            id="answer-input"
+            class="w-full text-center text-4xl font-bold py-4 px-6 rounded-2xl border-4 border-gray-200 focus:border-candy-blue focus:outline-none input-glow transition-all mb-4"
+            placeholder="?"
+            inputmode="numeric"
+            pattern="[0-9]*"
+          />
+
+          <button
+            id="submit-btn"
+            onclick="checkAnswer()"
+            class="w-full btn-3d bg-candy-green hover:bg-green-400 text-white font-bold text-xl py-4 rounded-2xl transition-all flex items-center justify-center gap-2"
+          >
+            <span>Check!</span>
+            <span>✓</span>
+          </button>
+
+          <!-- Feedback Area -->
+          <div id="feedback-area" class="mt-4 text-center hidden">
+            <p id="feedback-text" class="text-xl font-bold"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Screen -->
+      <div
+        id="result-screen"
+        class="hidden min-h-[90vh] flex flex-col items-center justify-center"
+      >
+        <div
+          class="bg-white/95 backdrop-blur-sm rounded-3xl card-shadow p-8 w-full text-center"
+        >
+          <div id="result-emoji" class="text-8xl mb-4 animate-bounce-slow">
+            🎉
+          </div>
+          <h2 id="result-title" class="text-3xl font-bold text-gray-800 mb-2">
+            Amazing!
+          </h2>
+          <p id="result-message" class="text-gray-600 mb-6">You did great!</p>
+
+          <div
+            class="bg-gradient-to-r from-candy-yellow to-candy-orange rounded-2xl p-6 mb-6"
+          >
+            <p class="text-white/90 text-sm mb-1">Your Score</p>
+            <p id="final-score" class="text-5xl font-bold text-white">0</p>
+            <p class="text-white/90 text-sm mt-1">out of 10</p>
+          </div>
+
+          <div class="space-y-3">
+            <button
+              onclick="playAgain()"
+              class="w-full btn-3d bg-candy-blue hover:bg-teal-400 text-white font-bold text-xl py-4 rounded-2xl transition-all"
+            >
+              Play Again! 🔄
+            </button>
+            <button
+              onclick="goHome()"
+              class="w-full btn-3d bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold text-xl py-4 rounded-2xl transition-all"
+            >
+              Choose Different 🔢
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Context for Sound Effects -->
+    <script>
+      // Game State
+      let gameState = {
+        multiple: 3,
+        direction: "forward", // 'forward' or 'backward'
+        sequence: [],
+        currentIndex: 0,
+        score: 0,
+        attempts: 3,
+        totalQuestions: 10,
+        answeredNumbers: [],
+      };
+
+      // Audio Context for generating sounds
+      let audioContext = null;
+
+      function initAudio() {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext ||
+            window.webkitAudioContext)();
+        }
+      }
+
+      function playSound(type) {
+        initAudio();
+        if (!audioContext) return;
+
+        const oscillator = audioContext.createOscillator();
+        const gainNode = audioContext.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+
+        switch (type) {
+          case "correct":
+            oscillator.frequency.setValueAtTime(
+              523.25,
+              audioContext.currentTime
+            ); // C5
+            oscillator.frequency.setValueAtTime(
+              659.25,
+              audioContext.currentTime + 0.1
+            ); // E5
+            oscillator.frequency.setValueAtTime(
+              783.99,
+              audioContext.currentTime + 0.2
+            ); // G5
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialDecayTo = 0.01;
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.4);
+            break;
+
+          case "wrong":
+            oscillator.type = "sawtooth";
+            oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+            oscillator.frequency.setValueAtTime(
+              150,
+              audioContext.currentTime + 0.1
+            );
+            gainNode.gain.setValueAtTime(0.2, audioContext.currentTime);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+            break;
+
+          case "click":
+            oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialDecayTo = 0.01;
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.05);
+            break;
+
+          case "celebration":
+            const notes = [
+              523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5,
+            ];
+            notes.forEach((freq, i) => {
+              const osc = audioContext.createOscillator();
+              const gain = audioContext.createGain();
+              osc.connect(gain);
+              gain.connect(audioContext.destination);
+              osc.frequency.setValueAtTime(
+                freq,
+                audioContext.currentTime + i * 0.1
+              );
+              gain.gain.setValueAtTime(0.2, audioContext.currentTime + i * 0.1);
+              gain.gain.exponentialDecayTo = 0.01;
+              osc.start(audioContext.currentTime + i * 0.1);
+              osc.stop(audioContext.currentTime + i * 0.1 + 0.15);
+            });
+            break;
+        }
+      }
+
+      function generateSequence(multiple, direction) {
+        const sequence = [];
+        let start;
+
+        if (direction === "forward") {
+          // Start from a point that allows 12 numbers (2 seeds + 10 answers) within 0-100
+          const maxStart = 100 - 11 * multiple;
+          start =
+            Math.floor(Math.random() * (maxStart / multiple + 1)) * multiple;
+          for (let i = 0; i < 12; i++) {
+            sequence.push(start + i * multiple);
+          }
+        } else {
+          // Backward: start from higher, go down but stay >= 0
+          const minStart = 11 * multiple; // Need room for 12 numbers going backward
+          const maxStart = 100;
+          start =
+            Math.floor(Math.random() * ((maxStart - minStart) / multiple + 1)) *
+              multiple +
+            minStart;
+          for (let i = 0; i < 12; i++) {
+            sequence.push(start - i * multiple);
+          }
+        }
+
+        return sequence;
+      }
+
+      function startGame(multiple) {
+        playSound("click");
+        initAudio();
+
+        // Random direction
+        const direction = Math.random() > 0.5 ? "forward" : "backward";
+
+        gameState = {
+          multiple: multiple,
+          direction: direction,
+          sequence: generateSequence(multiple, direction),
+          currentIndex: 2, // Start after the two seed numbers
+          score: 0,
+          attempts: 3,
+          totalQuestions: 10,
+          answeredNumbers: [],
+        };
+
+        updateGameUI();
+        showScreen("game");
+      }
+
+      function updateGameUI() {
+        // Update header
+        document.getElementById("direction-icon").textContent =
+          gameState.direction === "forward" ? "⬆️" : "⬇️";
+        document.getElementById(
+          "multiple-display"
+        ).textContent = `×${gameState.multiple}`;
+        document.getElementById("score-display").textContent = gameState.score;
+
+        // Update direction text
+        const dirText =
+          gameState.direction === "forward" ? "forward" : "backward";
+        document.getElementById(
+          "direction-text"
+        ).textContent = `Count ${dirText} by ${gameState.multiple}s!`;
+
+        // Update seed numbers
+        document.getElementById("seed1").textContent = gameState.sequence[0];
+        document.getElementById("seed2").textContent = gameState.sequence[1];
+
+        // Update progress dots
+        const dotsContainer = document.getElementById("progress-dots");
+        dotsContainer.innerHTML = "";
+        for (let i = 0; i < gameState.totalQuestions; i++) {
+          const dot = document.createElement("div");
+          dot.className = "progress-dot w-3 h-3 rounded-full bg-white/40";
+          if (i < gameState.currentIndex - 2) {
+            dot.classList.add("completed");
+            dot.classList.remove("bg-white/40");
+          } else if (i === gameState.currentIndex - 2) {
+            dot.classList.add("current", "bg-candy-blue");
+            dot.classList.remove("bg-white/40");
+          }
+          dotsContainer.appendChild(dot);
+        }
+
+        // Update attempts display
+        document.getElementById(
+          "attempts-display"
+        ).textContent = `Attempts left: ${"❤️".repeat(
+          gameState.attempts
+        )}${"🤍".repeat(3 - gameState.attempts)}`;
+
+        // Update answered trail
+        const trailContainer = document.getElementById("answered-trail");
+        trailContainer.innerHTML = "";
+        gameState.answeredNumbers.forEach((num, i) => {
+          const bubble = document.createElement("div");
+          bubble.className =
+            "bg-candy-green/20 text-candy-green font-bold px-3 py-1 rounded-full text-sm animate-pop";
+          bubble.style.animationDelay = `${i * 0.05}s`;
+          bubble.textContent = num;
+          trailContainer.appendChild(bubble);
+        });
+
+        // Clear input
+        const input = document.getElementById("answer-input");
+        input.value = "";
+        input.focus();
+
+        // Hide feedback
+        document.getElementById("feedback-area").classList.add("hidden");
+      }
+
+      function checkAnswer() {
+        const input = document.getElementById("answer-input");
+        const userAnswer = parseInt(input.value);
+        const correctAnswer = gameState.sequence[gameState.currentIndex];
+
+        if (isNaN(userAnswer)) {
+          showFeedback("Please enter a number! 🔢", "warning");
+          return;
+        }
+
+        if (userAnswer === correctAnswer) {
+          // Correct!
+          playSound("correct");
+          gameState.score++;
+          gameState.answeredNumbers.push(correctAnswer);
+          gameState.currentIndex++;
+          gameState.attempts = 3;
+
+          showFeedback("Correct! 🎉", "success");
+
+          // Check if game is complete
+          if (gameState.currentIndex >= gameState.sequence.length) {
+            setTimeout(() => {
+              showResults();
+            }, 800);
+          } else {
+            setTimeout(() => {
+              updateGameUI();
+            }, 600);
+          }
+        } else {
+          // Wrong
+          playSound("wrong");
+          gameState.attempts--;
+
+          // Shake the input
+          input.classList.add("animate-shake", "border-red-400");
+          setTimeout(() => {
+            input.classList.remove("animate-shake", "border-red-400");
+          }, 500);
+
+          if (gameState.attempts <= 0) {
+            // Out of attempts, show correct answer and move on
+            showFeedback(
+              `The answer was ${correctAnswer}. Keep going! 💪`,
+              "info"
+            );
+            gameState.answeredNumbers.push(correctAnswer);
+            gameState.currentIndex++;
+            gameState.attempts = 3;
+
+            if (gameState.currentIndex >= gameState.sequence.length) {
+              setTimeout(() => {
+                showResults();
+              }, 1500);
+            } else {
+              setTimeout(() => {
+                updateGameUI();
+              }, 1500);
+            }
+          } else {
+            showFeedback(
+              `Try again! ${gameState.attempts} ${
+                gameState.attempts === 1 ? "try" : "tries"
+              } left 💭`,
+              "error"
+            );
+          }
+        }
+      }
+
+      function showFeedback(message, type) {
+        const feedbackArea = document.getElementById("feedback-area");
+        const feedbackText = document.getElementById("feedback-text");
+
+        feedbackArea.classList.remove("hidden");
+        feedbackText.textContent = message;
+
+        // Remove all color classes first
+        feedbackText.className = "text-xl font-bold";
+
+        switch (type) {
+          case "success":
+            feedbackText.classList.add("text-candy-green");
+            break;
+          case "error":
+            feedbackText.classList.add("text-candy-pink");
+            break;
+          case "warning":
+            feedbackText.classList.add("text-candy-orange");
+            break;
+          case "info":
+            feedbackText.classList.add("text-candy-blue");
+            break;
+        }
+      }
+
+      function showResults() {
+        playSound("celebration");
+        createConfetti();
+
+        const score = gameState.score;
+        const total = gameState.totalQuestions;
+        const percentage = (score / total) * 100;
+
+        let emoji, title, message;
+
+        if (percentage === 100) {
+          emoji = "🏆";
+          title = "PERFECT!";
+          message = "You are a counting superstar!";
+        } else if (percentage >= 80) {
+          emoji = "🎉";
+          title = "Amazing!";
+          message = "Great job counting!";
+        } else if (percentage >= 60) {
+          emoji = "👍";
+          title = "Good Work!";
+          message = "Keep practicing!";
+        } else if (percentage >= 40) {
+          emoji = "💪";
+          title = "Nice Try!";
+          message = "Practice makes perfect!";
+        } else {
+          emoji = "🌟";
+          title = "Keep Going!";
+          message = "Every try makes you better!";
+        }
+
+        document.getElementById("result-emoji").textContent = emoji;
+        document.getElementById("result-title").textContent = title;
+        document.getElementById("result-message").textContent = message;
+        document.getElementById("final-score").textContent = score;
+
+        showScreen("result");
+      }
+
+      function createConfetti() {
+        const colors = [
+          "#FF6B9D",
+          "#C44BE9",
+          "#4ECDC4",
+          "#FFE66D",
+          "#FF8C42",
+          "#95E879",
+        ];
+
+        for (let i = 0; i < 50; i++) {
+          setTimeout(() => {
+            const confetti = document.createElement("div");
+            confetti.className = "confetti-piece";
+            confetti.style.left = Math.random() * 100 + "vw";
+            confetti.style.top = "100vh";
+            confetti.style.backgroundColor =
+              colors[Math.floor(Math.random() * colors.length)];
+            confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+            confetti.style.animation = `confetti ${
+              1 + Math.random()
+            }s ease-out forwards`;
+            document.body.appendChild(confetti);
+
+            setTimeout(() => confetti.remove(), 2000);
+          }, i * 30);
+        }
+      }
+
+      function playAgain() {
+        playSound("click");
+        startGame(gameState.multiple);
+      }
+
+      function goHome() {
+        playSound("click");
+        showScreen("selection");
+      }
+
+      function showScreen(screen) {
+        document.getElementById("selection-screen").classList.add("hidden");
+        document.getElementById("game-screen").classList.add("hidden");
+        document.getElementById("result-screen").classList.add("hidden");
+
+        document.getElementById(`${screen}-screen`).classList.remove("hidden");
+      }
+
+      // Handle Enter key for submitting answer
+      document
+        .getElementById("answer-input")
+        .addEventListener("keypress", function (e) {
+          if (e.key === "Enter") {
+            checkAnswer();
+          }
+        });
+
+      // Initialize audio on first interaction
+      document.addEventListener("click", initAudio, { once: true });
+      document.addEventListener("touchstart", initAudio, { once: true });
+    </script>
+  </body>
+</html>
